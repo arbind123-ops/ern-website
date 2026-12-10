@@ -11,11 +11,18 @@ import { Badge, ButtonLink, GlassCard, LiveChip, Meter, SectionHead } from "@/co
 import { Countdown } from "@/components/hud/Countdown";
 import { PitchScene } from "@/components/hud/PitchScene";
 import { LeagueCard } from "@/components/fpl/LeagueCard";
+import { getClub, goldenBoot, seasonMatches, seasons } from "@/lib/data/supporters";
+import { Crest, MatchRow, Trophy } from "@/components/supporters/ui";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const t = getDictionary(lang);
+  const s1 = seasons.find((x) => x.status === "completed");
+  const champ = s1?.champion ? getClub(s1.champion) : undefined;
+  const s1Final = s1 ? seasonMatches(s1.slug).find((m) => m.stage === "final") : undefined;
+  const s1Boot = s1 ? goldenBoot(s1.slug, 1)[0] : undefined;
+  const nextSeason = seasons.find((x) => x.status !== "completed");
   const cdLabels: [string, string, string, string] = lang === "ne" ? ["दिन", "घण्टा", "मिनेट", "सेकेन्ड"] : ["days", "hrs", "min", "sec"];
 
   return (
@@ -75,6 +82,38 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           ))}
         </div>
       </section>
+
+      {/* SUPPORTERS LEAGUE */}
+      {s1 && champ && (
+        <section className="py-8">
+          <SectionHead kicker={t.supporters.kicker} title={t.supporters.title} href={`/${lang}/supporters`} linkLabel={t.supporters.viewSeason} />
+          <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr]">
+            <GlassCard className="relative flex items-center gap-4 overflow-hidden p-5">
+              <div className="pointer-events-none absolute -left-10 -top-10 size-48 rounded-full opacity-30 blur-3xl" style={{ background: champ.colors[0] }} />
+              <Trophy size={52} />
+              <div className="relative min-w-0">
+                <div className="hud-label text-gold">{t.supporters.champion} · {s1.name[lang].split("·").pop()?.trim()}</div>
+                <div className="mt-1 font-display text-xl font-bold leading-tight">{champ.name}</div>
+                {nextSeason && <div className="mt-2"><Badge tone="cyan">{nextSeason.name[lang].split("·").pop()?.trim()} · {t.supporters.registration}</Badge></div>}
+              </div>
+            </GlassCard>
+            {s1Final && <MatchRow m={s1Final} lang={lang} t={t} showScorers={false} />}
+            {s1Boot && (
+              <GlassCard className="p-4">
+                <div className="hud-label">{t.supporters.goldenBootWinner}</div>
+                <div className="mt-3 flex items-center gap-3">
+                  <Crest slug={s1Boot.player.club} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold">{s1Boot.player.name}</div>
+                    <div className="truncate text-xs text-mid">{getClub(s1Boot.player.club)?.name}</div>
+                  </div>
+                  <div className="font-display text-3xl font-bold tabular text-gold">{formatNumber(s1Boot.goals, lang)}</div>
+                </div>
+              </GlassCard>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* NEWS + FUND */}
       <section className="grid gap-6 py-8 lg:grid-cols-[1.6fr_1fr]">

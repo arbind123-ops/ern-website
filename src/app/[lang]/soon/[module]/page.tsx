@@ -4,7 +4,7 @@ import { getDictionary } from "@/lib/i18n";
 import { hasLocale, locales } from "@/lib/i18n/config";
 import { Badge, ButtonLink, GlassCard } from "@/components/hud/primitives";
 
-const modules = ["supporters", "show", "market", "more"] as const;
+const modules = ["show", "market", "more"] as const;
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => modules.map((module) => ({ lang, module })));
@@ -16,7 +16,7 @@ export default async function Soon({ params }: PageProps<"/[lang]/soon/[module]"
   const t = getDictionary(lang);
   if (module === "more") {
     const items = [
-      { label: t.nav.supporters, href: `/${lang}/soon/supporters` },
+      { label: t.nav.supporters, href: `/${lang}/supporters` },
       { label: t.nav.show, href: `/${lang}/soon/show` },
       { label: t.nav.market, href: `/${lang}/soon/market` },
       { label: t.nav.admin, href: `/${lang}/admin` },
@@ -31,7 +31,7 @@ export default async function Soon({ params }: PageProps<"/[lang]/soon/[module]"
       </div>
     );
   }
-  const name = { supporters: t.nav.supporters, show: t.nav.show, market: t.nav.market }[module as "supporters" | "show" | "market"];
+  const name = { show: t.nav.show, market: t.nav.market }[module as "show" | "market"];
   return (
     <div className="flex min-h-[50vh] items-center justify-center py-16">
       <GlassCard className="corner-brackets max-w-md p-8 text-center">
