@@ -5,7 +5,8 @@ import { Logo } from "@/components/hud/Logo";
 import { LangToggle } from "./LangToggle";
 import { NavLinks } from "./NavLinks";
 import { navItems } from "./nav";
-import { AccountChip } from "@/components/account/AccountChip";
+import { Suspense } from "react";
+import { AccountChip, AccountChipFallback } from "@/components/account/AccountChip";
 
 export function HudBar({ lang, t }: { lang: Locale; t: Dictionary }) {
   return (
@@ -14,10 +15,16 @@ export function HudBar({ lang, t }: { lang: Locale; t: Dictionary }) {
         <Link href={`/${lang}`} aria-label={t.meta.title} className="shrink-0">
           <Logo />
         </Link>
-        <NavLinks items={navItems(lang, t)} soonLabel={t.nav.soon} />
+        <Suspense fallback={<nav aria-label="Main" className="hidden flex-1 lg:flex" />}>
+          <NavLinks items={navItems(lang, t)} soonLabel={t.nav.soon} />
+        </Suspense>
         <div className="ml-auto flex items-center gap-2">
-          <LangToggle lang={lang} />
-          <AccountChip href={`/${lang}/account`} signInLabel={t.nav.account} />
+          <Suspense fallback={<div className="h-9 w-[76px] rounded-lg border border-stroke" />}>
+            <LangToggle lang={lang} />
+          </Suspense>
+          <Suspense fallback={<AccountChipFallback href={`/${lang}/account`} signInLabel={t.nav.account} />}>
+            <AccountChip href={`/${lang}/account`} signInLabel={t.nav.account} />
+          </Suspense>
         </div>
       </div>
     </header>

@@ -6,7 +6,9 @@ import { hasLocale, locales } from "@/lib/i18n/config";
 import { formatDate, formatNpr, formatNumber } from "@/lib/i18n/format";
 import { getLeague, leagues } from "@/lib/data/leagues";
 import { Badge, GlassCard, Meter } from "@/components/hud/primitives";
+import { Suspense } from "react";
 import { RegisterFlow } from "@/components/fpl/RegisterFlow";
+import { getCurrentUser } from "@/server/auth/session";
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => leagues.map((l) => ({ lang, slug: l.slug })));
@@ -59,14 +61,16 @@ export default async function LeaguePage({ params }: PageProps<"/[lang]/fpl/leag
       </div>
 
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <RegisterFlow
-          lang={lang}
-          league={{ slug: l.slug, name: l.name[lang], type: l.type, feePaisa: l.feePaisa, feeLabel: l.feePaisa ? formatNpr(l.feePaisa, lang) : t.fpl.free }}
-          t={t.fpl}
-          ta={t.account}
-          mockNote={t.common.mock}
-        />
+        <Suspense fallback={<GlassCard className="h-80 animate-pulse" />}>
+          <RegisterBox lang={lang} league={{ slug: l.slug, name: l.name[lang], type: l.type, feePaisa: l.feePaisa, feeLabel: l.feePaisa ? formatNpr(l.feePaisa, lang) : t.fpl.free }} />
+        </Suspense>
       </div>
     </div>
   );
+}
+
+async function RegisterBox({ lang, league }: { lang: "en" | "ne"; league: { slug: string; name: string; type: "classic" | "survival"; feePaisa: number; feeLabel: string } }) {
+  const user = await getCurrentUser();
+  const t = getDictionary(lang);
+  return <RegisterFlow lang={lang} signedIn={!!user} league={league} t={t.fpl} ta={t.account} />;
 }

@@ -1,9 +1,8 @@
-"use client";
 import Link from "next/link";
-import { useSession } from "@/lib/account/session";
+import { getCurrentUser } from "@/server/auth/session";
 
-export function AccountChip({ href, signInLabel }: { href: string; signInLabel: string }) {
-  const { user } = useSession();
+export async function AccountChip({ href, signInLabel }: { href: string; signInLabel: string }) {
+  const user = await getCurrentUser();
   return (
     <Link href={href} className="flex h-9 items-center gap-2 rounded-lg border border-stroke px-3 text-sm text-mid hover:text-hi">
       {user ? (
@@ -16,4 +15,8 @@ export function AccountChip({ href, signInLabel }: { href: string; signInLabel: 
       )}
     </Link>
   );
+}
+
+export function AccountChipFallback({ href, signInLabel }: { href: string; signInLabel: string }) {
+  return <Link href={href} className="flex h-9 items-center rounded-lg border border-stroke px-3 text-sm text-mid">{signInLabel}</Link>;
 }
