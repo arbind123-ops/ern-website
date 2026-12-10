@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
+/*
+ * ERN "Futuristic Stadium HUD" design tokens (PRD section 5).
+ * Dark first. Neon accents cover at most ~10% of any screen.
+ * [A] Hues are provisional until matched to ERN's logo and jersey colours.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-void: #07090d;
+  --bg-surface: #0e131b;
+  --bg-raised: #141b26;
+  --glass-fill: rgba(22, 30, 42, 0.55);
+  --glass-stroke: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --crimson-500: #ff2d55;
+  --crimson-600: #e0193f;
+  --pitch-500: #00e58f;
+  --gold-400: #ffc83d;
+  --cyan-400: #3ad4ff;
+  --danger-500: #ff5a3d;
+  --text-hi: #f4f6fa;
+  --text-mid: #a7b0c0;
+  --text-low: #6b7487;
+  --ease-hud: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-void: var(--bg-void);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
+  --color-glass: var(--glass-fill);
+  --color-stroke: var(--glass-stroke);
+  --color-crimson: var(--crimson-500);
+  --color-crimson-deep: var(--crimson-600);
+  --color-pitch: var(--pitch-500);
+  --color-gold: var(--gold-400);
+  --color-cyan: var(--cyan-400);
+  --color-danger: var(--danger-500);
+  --color-hi: var(--text-hi);
+  --color-mid: var(--text-mid);
+  --color-low: var(--text-low);
+
+  --font-display: var(--font-space-grotesk), var(--font-mukta), system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-deva), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), var(--font-noto-deva), ui-monospace, monospace;
+
+  --radius-card: 16px;
+  --ease-hud: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg-void);
+  scroll-padding-top: 88px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(255, 45, 85, 0.10), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(58, 212, 255, 0.06), transparent 60%),
+    var(--bg-void);
+  color: var(--text-hi);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
+
+html[lang="ne"] body { line-height: 1.75; }
+
+/* Stadium floodlight grid behind everything; pure CSS, no images. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, black, transparent 70%);
+  z-index: -1;
+}
+
+/* ---------- Components ---------- */
+@layer components {
+  .glass {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-stroke);
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .glass-hover {
+    transition: transform 200ms var(--ease-hud), box-shadow 200ms var(--ease-hud), border-color 200ms var(--ease-hud);
+  }
+  .glass-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 45, 85, 0.35);
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 32px -8px rgba(255, 45, 85, 0.12);
+  }
+  .hud-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .glow-crimson { box-shadow: 0 0 0 1px rgba(255,45,85,0.5), 0 0 24px -4px rgba(255,45,85,0.55); }
+  .text-glow { text-shadow: 0 0 24px rgba(255, 45, 85, 0.45); }
+  .corner-brackets { position: relative; }
+  .corner-brackets::before, .corner-brackets::after {
+    content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none;
+    border-color: var(--cyan-400); opacity: 0.7;
+  }
+  .corner-brackets::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+  .corner-brackets::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 229, 143, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(0, 229, 143, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 229, 143, 0); }
+}
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.animate-live { animation: live-pulse 1.6s infinite; }
+.animate-ticker { animation: ticker 40s linear infinite; }
+.animate-rise { animation: rise 400ms var(--ease-hud) both; }
+
+/* Data saver: drop blur and decorative layers (PRD 5.6). */
+html[data-saver="on"] .glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg-surface); }
+html[data-saver="on"] body::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+:focus-visible { outline: 2px solid var(--cyan-400); outline-offset: 2px; border-radius: 6px; }
