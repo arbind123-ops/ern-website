@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Inter, JetBrains_Mono, Mukta, Noto_Sans_Devanagari, Space_Grotesk } from "next/font/google";
 import "../globals.css";
@@ -51,6 +52,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <GwTicker lang={lang} t={t} />
         <main id="main" className="mx-auto max-w-7xl px-4 sm:px-6">{children}</main>
         <Footer lang={lang} t={t} />
+        <Suspense fallback={null}>
         <MobileDock
           slots={[
             { key: "home", label: t.nav.home, href: `/${lang}`, icon: "home" },
@@ -60,6 +62,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             { key: "more", label: t.nav.more, href: `/${lang}/soon/more`, icon: "more" },
           ]}
         />
+        </Suspense>
       </body>
     </html>
   );

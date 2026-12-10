@@ -1,0 +1,363 @@
+// ERN data model (PRD section 7). Money is always integer paisa.
+// Editorial content lives in the CMS; everything with money or identity lives here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Identity ----------
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique // normalised 98XXXXXXXX
+  email     String?
+  locale    String   @default("en")
+  createdAt DateTime @default(now())
+
+  sessions   Session[]
+  roles      RoleAssignment[]
+  fplTeams   FplTeam[]
+  entries    LeagueEntry[]
+  orders     Order[]
+  clubSquads TournamentTeam[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+enum Role {
+  SUPER_ADMIN
+  LEAGUE_MODERATOR
+  CLUB_ADMIN
+  CONTENT_EDITOR
+  FUND_APPROVER
+  STORE_MANAGER
+}
+
+model RoleAssignment {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  scopeType String? // "club" | "league" | null for global
+  scopeId   String?
+
+  @@unique([userId, role, scopeType, scopeId])
+}
+
+// ---------- FPL ----------
+
+model Season {
+  id      String      @id @default(cuid())
+  label   String      @unique // "2026/27"
+  current Boolean     @default(false)
+  leagues FplLeague[]
+}
+
+enum LeagueType {
+  CLASSIC
+  SURVIVAL
+}
+
+model FplLeague {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  seasonId    String
+  season      Season     @relation(fields: [seasonId], references: [id])
+  type        LeagueType
+  nameEn      String
+  nameNe      String
+  feePaisa    Int
+  capacity    Int
+  closesAt    DateTime
+  fplLeagueId Int? // the private classic league inside FPL (Classic only)
+  joinCode    String? // FPL private league code (Classic only)
+  startGw     Int        @default(1)
+  active      Boolean    @default(true)
+  entries     LeagueEntry[]
+}
+
+model FplTeam {
+  id          String        @id @default(cuid())
+  fplEntryId  Int           @unique
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  teamName    String
+  managerName String
+  verifiedAt  DateTime      @default(now())
+  entries     LeagueEntry[]
+}
+
+enum EntryStatus {
+  PENDING_PAYMENT
+  PAID // Classic: paid, waiting for the fan to join in FPL
+  JOINED // in the league (Classic join confirmed, or Survival paid)
+  ELIMINATED // Survival only
+  REMOVED
+}
+
+model LeagueEntry {
+  id           String      @id @default(cuid())
+  leagueId     String
+  league       FplLeague   @relation(fields: [leagueId], references: [id])
+  fplTeamId    String
+  fplTeam      FplTeam     @relation(fields: [fplTeamId], references: [id])
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  orderId      String?     @unique
+  order        Order?      @relation(fields: [orderId], references: [id])
+  status       EntryStatus @default(PENDING_PAYMENT)
+  joinedAt     DateTime?
+  eliminatedGw Int?
+  createdAt    DateTime    @default(now())
+
+  @@unique([leagueId, fplTeamId])
+}
+
+// ---------- Commerce (shared by every paid module) ----------
+
+enum OrderType {
+  FPL_ENTRY
+  CLUB_ENTRY
+  MERCH
+  DONATION
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  type        OrderType
+  description String
+  totalPaisa  Int
+  status      OrderStatus     @default(PENDING)
+  receiptNo   String?         @unique
+  locale      String          @default("en")
+  createdAt   DateTime        @default(now())
+  paidAt      DateTime?
+  payments    Payment[]
+  leagueEntry LeagueEntry?
+  clubSquad   TournamentTeam?
+}
+
+enum Gateway {
+  KHALTI
+  ESEWA
+  MOCK
+}
+
+enum PaymentStatus {
+  INITIATED
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id])
+  gateway     Gateway
+  gatewayRef  String? // Khalti pidx / eSewa transaction_uuid
+  amountPaisa Int
+  status      PaymentStatus @default(INITIATED)
+  raw         Json?
+  createdAt   DateTime      @default(now())
+  verifiedAt  DateTime?
+
+  @@unique([gateway, gatewayRef])
+}
+
+model ReceiptCounter {
+  fiscalYear String @id // e.g. "2083/84" (Nepali FY) or "2026/27"
+  last       Int    @default(0)
+}
+
+// ---------- Supporters League ----------
+
+model Club {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  name           String
+  short          String
+  colorPrimary   String           @default("#ff2d55")
+  colorSecondary String           @default("#0e131b")
+  verified       Boolean          @default(false)
+  players        Player[]
+  tournaments    TournamentTeam[]
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION
+  LIVE
+  COMPLETED
+}
+
+model Tournament {
+  id       String           @id @default(cuid())
+  slug     String           @unique
+  number   Int
+  nameEn   String
+  nameNe   String
+  status   TournamentStatus @default(DRAFT)
+  feePaisa Int
+  venue    String?
+  startsAt DateTime
+  endsAt   DateTime?
+  minSquad Int              @default(5)
+  maxSquad Int              @default(12)
+  teams    TournamentTeam[]
+  matches  Match[]
+}
+
+enum SquadStatus {
+  PENDING_PAYMENT
+  PENDING_VERIFICATION
+  APPROVED
+  REJECTED
+}
+
+model TournamentTeam {
+  id             String       @id @default(cuid())
+  tournamentId   String
+  tournament     Tournament   @relation(fields: [tournamentId], references: [id])
+  clubId         String
+  club           Club         @relation(fields: [clubId], references: [id])
+  adminUserId    String
+  adminUser      User         @relation(fields: [adminUserId], references: [id])
+  orderId        String?      @unique
+  order          Order?       @relation(fields: [orderId], references: [id])
+  status         SquadStatus  @default(PENDING_PAYMENT)
+  rosterLockedAt DateTime?
+  reviewedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  roster         RosterSlot[]
+  homeMatches    Match[]      @relation("home")
+  awayMatches    Match[]      @relation("away")
+
+  @@unique([tournamentId, clubId])
+}
+
+enum Position {
+  GK
+  DEF
+  MID
+  FWD
+}
+
+model Player {
+  id     String       @id @default(cuid())
+  clubId String
+  club   Club         @relation(fields: [clubId], references: [id])
+  name   String
+  pos    Position
+  dob    DateTime     @db.Date // never exposed publicly; ages shown in years
+  phone  String?
+  slots  RosterSlot[]
+  events MatchEvent[]
+}
+
+model RosterSlot {
+  id               String         @id @default(cuid())
+  tournamentTeamId String
+  tournamentTeam   TournamentTeam @relation(fields: [tournamentTeamId], references: [id], onDelete: Cascade)
+  playerId         String
+  player           Player         @relation(fields: [playerId], references: [id])
+  jerseyNo         Int
+
+  @@unique([tournamentTeamId, jerseyNo])
+  @@unique([tournamentTeamId, playerId])
+}
+
+enum MatchStage {
+  GROUP
+  SEMI
+  THIRD
+  FINAL
+}
+
+model Match {
+  id           String         @id @default(cuid())
+  tournamentId String
+  tournament   Tournament     @relation(fields: [tournamentId], references: [id])
+  stage        MatchStage
+  groupName    String?
+  homeId       String
+  home         TournamentTeam @relation("home", fields: [homeId], references: [id])
+  awayId       String
+  away         TournamentTeam @relation("away", fields: [awayId], references: [id])
+  kickoff      DateTime
+  homeGoals    Int?
+  awayGoals    Int?
+  homePens     Int?
+  awayPens     Int?
+  events       MatchEvent[]
+}
+
+enum EventType {
+  GOAL
+  OWN_GOAL
+  YELLOW
+  RED
+}
+
+model MatchEvent {
+  id       String    @id @default(cuid())
+  matchId  String
+  match    Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  playerId String
+  player   Player    @relation(fields: [playerId], references: [id])
+  type     EventType
+  minute   Int
+}
+
+// ---------- Admin ----------
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

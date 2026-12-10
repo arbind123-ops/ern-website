@@ -1,16 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/config";
-import { sessionActions, useSession, isNepaliMobile, type ClubPlayerRec } from "@/lib/account/session";
-import { mockCheckout, mockReceiptNo, type MockOutcome } from "@/lib/payments/mock";
 import type { Gateway } from "@/lib/payments/types";
-import { Badge, Button, ButtonLink, GlassCard, cx } from "@/components/hud/primitives";
+import { registerSquadAction } from "@/server/supporters/actions";
+import { Badge, Button, GlassCard, cx } from "@/components/hud/primitives";
+import { handOff } from "@/components/payments/handoff";
 import { SignUpForm } from "@/components/account/SignUpForm";
 import { formatNprClient } from "@/components/account/money";
 
 type ClubOpt = { slug: string; name: string; short: string; colors: [string, string] };
-type T = { s: Dictionary["supporters"]; a: Dictionary["account"]; fpl: Dictionary["fpl"]; mock: string };
+type T = { s: Dictionary["supporters"]; a: Dictionary["account"]; fpl: Dictionary["fpl"] };
+type ClubPlayerRec = { name: string; pos: "GK" | "DEF" | "MID" | "FWD"; no: number; dob: string; phone: string };
+const isNepaliMobile = (v: string) => /^9[78]\d{8}$/.test(v.replace(/[\s-]/g, "").replace(/^\+?977/, ""));
 
 const POS: ClubPlayerRec["pos"][] = ["GK", "DEF", "MID", "FWD"];
 const blank = (): ClubPlayerRec => ({ name: "", pos: "MID", no: 0, dob: "", phone: "" });
@@ -18,19 +20,17 @@ const field = "h-11 w-full rounded-lg border border-stroke bg-black/40 px-3 text
 
 /**
  * Supporters League squad registration by a club admin (SUP-03, SUP-04):
- * club -> players -> review & pay entry fee -> registered (pending moderator verification).
- * PREVIEW: payment is simulated and the registration is kept in this browser only.
+ * club -> players -> review & pay entry fee. The squad is saved on the server and
+ * moves to "pending verification" only after the gateway confirms payment.
  */
-export function ClubRegisterFlow({ lang, season, seasonName, feePaisa, clubs, t }: { lang: Locale; season: string; seasonName: string; feePaisa: number; clubs: ClubOpt[]; t: T }) {
-  const { user } = useSession();
+export function ClubRegisterFlow({ lang, user, season, seasonName, feePaisa, clubs, t }: { lang: Locale; user: { name: string; phone: string } | null; season: string; seasonName: string; feePaisa: number; clubs: ClubOpt[]; t: T }) {
   const [step, setStep] = useState(0);
   const [club, setClub] = useState("");
   const [newName, setNewName] = useState("");
   const [players, setPlayers] = useState<ClubPlayerRec[]>(() => Array.from({ length: 5 }, (_, i) => ({ ...blank(), pos: i === 0 ? "GK" : "MID" })));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<Gateway | null>(null);
-  const [simulate, setSimulate] = useState<MockOutcome>("completed");
-  const [done, setDone] = useState<{ receipt: string; ref: string } | null>(null);
+  const [, startPaying] = useTransition();
   const s = t.s;
   const fee = formatNprClient(feePaisa, lang);
   const clubName = club === "__new" ? newName.trim() : clubs.find((c) => c.slug === club)?.name ?? "";
@@ -39,7 +39,7 @@ export function ClubRegisterFlow({ lang, season, seasonName, feePaisa, clubs, t 
     return (
       <GlassCard className="corner-brackets mx-auto max-w-md p-6">
         <p className="mb-4 rounded-lg border border-cyan/25 bg-cyan/[0.06] px-3 py-2 text-sm text-cyan">{t.fpl.needAccount}</p>
-        <SignUpForm t={t.a} compact />
+        <SignUpForm t={t.a} lang={lang} compact />
       </GlassCard>
     );
   }
@@ -59,25 +59,30 @@ export function ClubRegisterFlow({ lang, season, seasonName, feePaisa, clubs, t 
     if (players.some((p) => p.phone && !isNepaliMobile(p.phone))) return setErr(t.a.errPhone);
     setErr(null); setStep(2);
   }
-  async function pay(g: Gateway) {
+  function pay(g: Gateway) {
     setBusy(g); setErr(null);
-    const r = await mockCheckout(g, feePaisa, simulate);
-    setBusy(null);
-    if (r.status !== "completed") {
-      return setErr(r.status === "pending"
-        ? (lang === "ne" ? "भुक्तानी अझै प्रक्रियामा छ। प्रमाणित भएपछि मात्र दर्ता पूरा हुन्छ।" : "Payment is still pending. Registration completes only once payment is verified.")
-        : (lang === "ne" ? "भुक्तानी असफल भयो। तपाईंबाट पैसा काटिएको छैन।" : "Payment failed. You have not been charged."));
-    }
-    const receipt = mockReceiptNo();
-    sessionActions.addClub({ season, club: club === "__new" ? `new:${clubName}` : club, clubName, players, status: "pending_verification", receipt, gatewayRef: r.gatewayRef, amountPaisa: feePaisa, at: new Date().toISOString() });
-    setDone({ receipt, ref: r.gatewayRef }); setStep(3);
+    startPaying(async () => {
+      const r = await registerSquadAction({
+        tournamentSlug: season,
+        club: club === "__new" ? { newName: clubName } : { slug: club },
+        players: players.map((p) => ({ ...p, name: p.name.trim(), phone: p.phone.trim() || undefined })),
+        gateway: g,
+        locale: lang,
+      });
+      if (!r.ok) {
+        setBusy(null);
+        const map: Record<string, string> = { gk: s.errGk, jersey: s.errJersey, closed: s.errClosedReg, club_taken: s.errClubTaken, already_registered: s.errAlready, signin: t.fpl.needAccount };
+        return setErr(map[r.error] ?? s.errPlayer);
+      }
+      handOff(r.start);
+    });
   }
 
-  const steps = [s.stepClub, s.stepPlayers, s.stepPay, s.stepDone];
+  const steps = [s.stepClub, s.stepPlayers, s.stepPay];
 
   return (
     <GlassCard className="corner-brackets p-5 sm:p-6">
-      <ol className="grid grid-cols-4 gap-2" aria-label="Progress">
+      <ol className="grid grid-cols-3 gap-2" aria-label="Progress">
         {steps.map((label, i) => (
           <li key={label} className="min-w-0">
             <div className={cx("h-1 rounded-full", i <= step ? "bg-crimson shadow-[0_0_8px_#ff2d55]" : "bg-white/10")} />
@@ -172,32 +177,10 @@ export function ClubRegisterFlow({ lang, season, seasonName, feePaisa, clubs, t 
               </div>
               {busy && <p className="mt-3 text-sm text-mid">{t.fpl.processing}</p>}
               {err && <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
-              <fieldset className="mt-4 rounded-lg border border-dashed border-gold/30 p-3">
-                <legend className="px-1 font-mono text-[10px] uppercase tracking-wider text-gold">Preview: simulate result</legend>
-                <div className="flex flex-wrap gap-3 text-xs">
-                  {(["completed", "pending", "failed"] as const).map((o) => (
-                    <label key={o} className="flex items-center gap-1.5"><input type="radio" name="sim-club" checked={simulate === o} onChange={() => setSimulate(o)} className="accent-crimson" />{o}</label>
-                  ))}
-                </div>
-              </fieldset>
             </div>
           </div>
         )}
 
-        {step === 3 && done && (
-          <div className="text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-full border border-pitch/40 bg-pitch/15 text-2xl text-pitch shadow-[0_0_24px_-4px_#00e58f]">✓</div>
-            <div className="mt-3 font-display text-2xl font-bold">{s.regDone}</div>
-            <div className="mt-1 text-sm text-mid">{clubName} · {seasonName} · {players.length} {t.a.players}</div>
-            <p className="mx-auto mt-4 max-w-md text-sm text-mid">{s.regDoneBody}</p>
-            <dl className="mx-auto mt-4 grid max-w-xs grid-cols-2 gap-y-1 text-left font-mono text-xs">
-              <dt className="text-low">{t.fpl.receipt}</dt><dd className="text-right">{done.receipt}</dd>
-              <dt className="text-low">Ref</dt><dd className="truncate text-right">{done.ref}</dd>
-            </dl>
-            <p className="mt-2 font-mono text-[10px] text-gold">{t.mock}</p>
-            <ButtonLink href={`/${lang}/account`} variant="outline" className="mt-5">{t.a.title} →</ButtonLink>
-          </div>
-        )}
       </div>
     </GlassCard>
   );
