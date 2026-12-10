@@ -39,6 +39,7 @@ export type Season = {
   number: number;
   name: Localized;
   status: "completed" | "registration" | "live";
+  entryFeePaisa?: number; // SAMPLE fee until the Board confirms
   venue: Localized;
   startsAt: string;
   endsAt?: string;
@@ -96,6 +97,7 @@ export const seasons: Season[] = [
     number: 2,
     name: { en: "ERN Supporters League · Season 2", ne: "ERN समर्थक लिग · सिजन २" },
     status: "registration",
+    entryFeePaisa: 500000,
     venue: { en: "Venue to be announced", ne: "स्थान घोषणा हुन बाँकी" },
     startsAt: "2027-03-06T09:00:00Z",
     format: { en: "Up to 12 clubs · groups + knockout", ne: "१२ क्लबसम्म · समूह + नकआउट" },

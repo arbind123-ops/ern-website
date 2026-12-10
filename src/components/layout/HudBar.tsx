@@ -5,6 +5,7 @@ import { Logo } from "@/components/hud/Logo";
 import { LangToggle } from "./LangToggle";
 import { NavLinks } from "./NavLinks";
 import { navItems } from "./nav";
+import { AccountChip } from "@/components/account/AccountChip";
 
 export function HudBar({ lang, t }: { lang: Locale; t: Dictionary }) {
   return (
@@ -16,9 +17,7 @@ export function HudBar({ lang, t }: { lang: Locale; t: Dictionary }) {
         <NavLinks items={navItems(lang, t)} soonLabel={t.nav.soon} />
         <div className="ml-auto flex items-center gap-2">
           <LangToggle lang={lang} />
-          <Link href={`/${lang}/admin`} className="hidden h-9 items-center rounded-lg border border-stroke px-3 text-sm text-mid hover:text-hi sm:flex">
-            {t.nav.account}
-          </Link>
+          <AccountChip href={`/${lang}/account`} signInLabel={t.nav.account} />
         </div>
       </div>
     </header>

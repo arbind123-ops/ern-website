@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDictionary } from "@/lib/i18n";
 import { hasLocale } from "@/lib/i18n/config";
-import { formatDate, formatNumber } from "@/lib/i18n/format";
+import { formatDate, formatNpr, formatNumber } from "@/lib/i18n/format";
 import { clubs, getClub, goldenBoot, seasonMatches, seasons } from "@/lib/data/supporters";
 import { Badge, ButtonLink, GlassCard, SectionHead } from "@/components/hud/primitives";
 import { Crest, MatchRow, Trophy } from "@/components/supporters/ui";
@@ -73,9 +73,11 @@ export default async function Supporters({ params }: PageProps<"/[lang]/supporte
               <div className="flex justify-between gap-4"><dt className="text-mid">{s.venue}</dt><dd className="text-right">{next.venue[lang]}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-mid">{s.format}</dt><dd className="text-right">{next.format[lang]}</dd></div>
             </dl>
-            <div className="mt-auto rounded-xl border border-dashed border-cyan/30 bg-cyan/[0.04] p-4 pt-4">
+            <div className="mt-6 rounded-xl border border-crimson/30 bg-crimson/[0.06] p-4">
               <div className="font-semibold">{s.clubInterest}</div>
-              <p className="mt-1 text-sm text-mid">{s.clubInterestBody}</p>
+              <p className="mt-1 text-sm text-mid">{s.regBody}</p>
+              {next.entryFeePaisa ? <p className="mt-2 font-mono text-sm text-crimson">{s.entryFee}: {formatNpr(next.entryFeePaisa, lang)}</p> : null}
+              <ButtonLink href={`/${lang}/supporters/register`} className="mt-4 w-full">{s.regCta} →</ButtonLink>
             </div>
           </GlassCard>
         )}
@@ -97,7 +99,7 @@ export default async function Supporters({ params }: PageProps<"/[lang]/supporte
         <SectionHead title={s.seasons} />
         <div className="grid gap-3 md:grid-cols-2">
           {seasons.map((x) => (
-            <Link key={x.slug} href={x.status === "completed" ? `/${lang}/supporters/seasons/${x.slug}` : `/${lang}/supporters`} className="glass glass-hover flex items-center justify-between gap-4 p-5">
+            <Link key={x.slug} href={x.status === "completed" ? `/${lang}/supporters/seasons/${x.slug}` : `/${lang}/supporters/register`} className="glass glass-hover flex items-center justify-between gap-4 p-5">
               <div>
                 <div className="font-display text-lg font-semibold">{x.name[lang]}</div>
                 <div className="mt-1 text-sm text-mid">{x.format[lang]}</div>

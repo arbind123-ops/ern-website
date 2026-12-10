@@ -19,6 +19,7 @@ export function Footer({ lang, t }: { lang: Locale; t: Dictionary }) {
             {links.map((l) => (
               <li key={l}><span className="cursor-not-allowed" title={t.common.soon}>{l}</span></li>
             ))}
+            <li><Link href={`/${lang}/admin`} className="hover:text-hi">{t.nav.admin}</Link></li>
             <li><Link href={`/${lang}/design`} className="hover:text-hi">{t.nav.design}</Link></li>
           </ul>
           <DataSaverToggle label={t.common.dataSaver} />

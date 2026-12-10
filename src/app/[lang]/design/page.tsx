@@ -70,7 +70,7 @@ export default async function Design({ params }: PageProps<"/[lang]/design">) {
             <StatTile label="Fund raised" value="NPR 3.85L" tone="pitch" />
           </div>
         </div>
-        <div className="mt-4"><StandingsTable rows={sampleStandings("ramailo-500").slice(0, 5)} labels={{ rank: t.fpl.rank, team: t.fpl.team, gw: t.fpl.gwPts, total: t.fpl.total }} /></div>
+        <div className="mt-4"><StandingsTable rows={sampleStandings("ern-classic").slice(0, 5)} labels={{ rank: t.fpl.rank, team: t.fpl.team, gw: t.fpl.gwPts, total: t.fpl.total }} /></div>
       </section>
     </div>
   );

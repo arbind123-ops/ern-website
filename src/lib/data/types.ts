@@ -4,7 +4,7 @@ export type League = {
   slug: string;
   fplLeagueId: number;
   name: Localized;
-  type: "classic" | "h2h";
+  type: "classic" | "survival";
   feePaisa: number;
   prizePoolPaisa: number;
   capacity: number;

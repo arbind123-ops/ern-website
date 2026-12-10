@@ -4,7 +4,9 @@ import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/config";
 import { mockCheckout, mockLeagueCode, mockReceiptNo, type MockOutcome } from "@/lib/payments/mock";
 import type { Gateway } from "@/lib/payments/types";
-import { Button, GlassCard } from "@/components/hud/primitives";
+import { Button, ButtonLink, GlassCard } from "@/components/hud/primitives";
+import { sessionActions, useSession } from "@/lib/account/session";
+import { SignUpForm } from "@/components/account/SignUpForm";
 
 type Entry = { id: number; teamName: string; managerName: string; overallRank: number | null; source: "fpl" | "sample" };
 type Step =
@@ -18,12 +20,13 @@ type Step =
 const NE = "०१२३४५६७८९";
 
 /**
- * FPL league registration: Team ID -> confirm team -> pay -> league code (FPL-02, FPL-03).
+ * FPL league registration: account -> Team ID -> confirm team -> pay -> joined (FPL-02, FPL-03).
  * PREVIEW: payments are simulated by lib/payments/mock.ts. In production the "pay" step
  * calls a server action that creates the Order and hands off to Khalti/eSewa, and the code
  * is released only after server-side verification.
  */
-export function RegisterFlow({ lang, league, t, mockNote }: { lang: Locale; league: { slug: string; name: string; feePaisa: number; feeLabel: string }; t: Dictionary["fpl"]; mockNote: string }) {
+export function RegisterFlow({ lang, league, t, ta, mockNote }: { lang: Locale; league: { slug: string; name: string; type: "classic" | "survival"; feePaisa: number; feeLabel: string }; t: Dictionary["fpl"]; ta: Dictionary["account"]; mockNote: string }) {
+  const { user } = useSession();
   const [step, setStep] = useState<Step>({ s: "id" });
   const [teamId, setTeamId] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,16 +54,22 @@ export function RegisterFlow({ lang, league, t, mockNote }: { lang: Locale; leag
   }
 
   async function pay(entry: Entry, gateway: Gateway) {
-    if (league.feePaisa === 0) {
-      return setStep({ s: "done", entry, code: mockLeagueCode(), receipt: "–", ref: "free" });
-    }
     setStep({ s: "processing", entry, gateway });
     const r = await mockCheckout(gateway, league.feePaisa, simulate);
     if (r.status !== "completed") return setStep({ s: "failed", entry, outcome: r.status });
-    setStep({ s: "done", entry, code: mockLeagueCode(), receipt: mockReceiptNo(), ref: r.gatewayRef });
+    // Classic: FPL has no API to add a team, so the fan joins with one tap via the auto-join link
+    // and the join-check job confirms it. Survival: ERN scores it, so the entry is live immediately.
+    const code = league.type === "classic" ? mockLeagueCode() : "";
+    const receipt = mockReceiptNo();
+    sessionActions.addEntry({
+      league: league.slug, leagueName: league.name, type: league.type, teamId: entry.id, teamName: entry.teamName,
+      status: league.type === "classic" ? "paid_pending_join" : "joined", code: code || undefined,
+      receipt, gatewayRef: r.gatewayRef, amountPaisa: league.feePaisa, at: new Date().toISOString(),
+    });
+    setStep({ s: "done", entry, code, receipt, ref: r.gatewayRef });
   }
 
-  const stepIndex = { id: 0, confirm: 1, pay: 2, processing: 2, failed: 2, done: 3 }[step.s];
+  const stepIndex = { id: user ? 0 : -1, confirm: 1, pay: 2, processing: 2, failed: 2, done: 3 }[step.s];
 
   return (
     <GlassCard className="corner-brackets p-5 sm:p-6">
@@ -75,7 +84,13 @@ export function RegisterFlow({ lang, league, t, mockNote }: { lang: Locale; leag
       </ol>
 
       <div className="mt-6" aria-live="polite">
-        {step.s === "id" && (
+        {!user && step.s === "id" && (
+          <div>
+            <p className="mb-4 rounded-lg border border-cyan/25 bg-cyan/[0.06] px-3 py-2 text-sm text-cyan">{t.needAccount}</p>
+            <SignUpForm t={ta} compact />
+          </div>
+        )}
+        {user && step.s === "id" && (
           <form onSubmit={check} noValidate>
             <label htmlFor="team-id" className="text-sm font-medium">{t.teamIdLabel}</label>
             <input
@@ -163,20 +178,28 @@ export function RegisterFlow({ lang, league, t, mockNote }: { lang: Locale; leag
             <div className="mx-auto flex size-14 items-center justify-center rounded-full border border-pitch/40 bg-pitch/15 text-2xl text-pitch shadow-[0_0_24px_-4px_#00e58f]">✓</div>
             <div className="mt-3 font-display text-2xl font-bold">{t.success}</div>
             <div className="mt-1 text-sm text-mid">{step.entry.teamName} → {league.name}</div>
-            <div className="mt-5 rounded-xl border border-stroke bg-black/40 p-4">
-              <div className="hud-label">{t.yourCode}</div>
-              <div className="mt-1 select-all font-mono text-3xl font-semibold tracking-[0.2em] text-gold">{step.code}</div>
-            </div>
-            <a href="https://fantasy.premierleague.com/leagues/auto-join" target="_blank" rel="noreferrer" className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-crimson font-semibold text-white hover:bg-crimson-deep">{t.joinLink} ↗</a>
-            {step.receipt !== "–" && (
-              <dl className="mt-4 grid grid-cols-2 gap-y-1 text-left font-mono text-xs">
-                <dt className="text-low">{t.receipt}</dt><dd className="text-right">{step.receipt}</dd>
-                <dt className="text-low">Ref</dt><dd className="truncate text-right">{step.ref}</dd>
-              </dl>
+            {league.type === "classic" ? (
+              <>
+                <p className="mt-4 text-sm text-mid">{t.classicDone}</p>
+                <a href={`https://fantasy.premierleague.com/leagues/auto-join/${step.code}`} target="_blank" rel="noreferrer" className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-crimson font-semibold text-white hover:bg-crimson-deep">{t.joinOneTap} ↗</a>
+                <div className="mt-3 rounded-xl border border-stroke bg-black/40 p-3">
+                  <div className="hud-label">{t.yourCode}</div>
+                  <div className="mt-1 select-all font-mono text-2xl font-semibold tracking-[0.2em] text-gold">{step.code}</div>
+                </div>
+              </>
+            ) : (
+              <p className="mt-4 rounded-xl border border-pitch/25 bg-pitch/[0.06] p-4 text-sm text-pitch">{t.survivalDone}</p>
             )}
+            <dl className="mt-4 grid grid-cols-2 gap-y-1 text-left font-mono text-xs">
+              <dt className="text-low">{t.receipt}</dt><dd className="text-right">{step.receipt}</dd>
+              <dt className="text-low">Ref</dt><dd className="truncate text-right">{step.ref}</dd>
+            </dl>
             <p className="mt-3 text-xs text-mid">{t.sentTo}</p>
             <p className="mt-1 font-mono text-[10px] text-gold">{mockNote}</p>
-            <Button variant="ghost" className="mt-3" onClick={() => { setTeamId(""); setStep({ s: "id" }); }}>{t.startOver}</Button>
+            <div className="mt-4 grid gap-2">
+              <ButtonLink href={`/${lang}/account`} variant="outline">{t.myEntries}</ButtonLink>
+              <Button variant="ghost" onClick={() => { setTeamId(""); setStep({ s: "id" }); }}>{t.startOver}</Button>
+            </div>
           </div>
         )}
       </div>

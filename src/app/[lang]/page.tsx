@@ -37,7 +37,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <p className="mt-4 max-w-xl text-lg text-mid">{t.home.heroBody}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <ButtonLink href={`/${lang}/fpl`} size="lg">{t.home.ctaJoin}</ButtonLink>
-            <ButtonLink href={`/${lang}/fpl/standings/ramailo-500`} size="lg" variant="outline">{t.home.ctaStandings}</ButtonLink>
+            <ButtonLink href={`/${lang}/fpl/standings/ern-classic`} size="lg" variant="outline">{t.home.ctaStandings}</ButtonLink>
           </div>
         </div>
 

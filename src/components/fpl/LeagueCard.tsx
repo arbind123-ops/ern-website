@@ -14,7 +14,7 @@ export function LeagueCard({ league: l, lang, t }: { league: League; lang: Local
         <div>
           <h3 className="font-display text-xl font-semibold leading-tight">{l.name[lang]}</h3>
           <div className="mt-1 flex gap-2">
-            <Badge>{l.type === "h2h" ? "H2H" : "Classic"}</Badge>
+            <Badge tone={l.type === "survival" ? "gold" : "neutral"}>{l.type === "survival" ? t.fpl.typeSurvival : t.fpl.typeClassic}</Badge>
           </div>
         </div>
         <div className="text-right">

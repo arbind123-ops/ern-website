@@ -22,9 +22,18 @@ npm run dev        # http://localhost:3000 -> redirects to /en or /ne
 npm run build && npm start
 ```
 
-Try the registration flow at `/en/fpl/leagues/ramailo-500`. In sample mode:
-any number is a valid Team ID, IDs ending in `000` are "not found", and `1111111`
-is "already registered". The payment step has a "simulate result" switch.
+Preview flows (all simulated, nothing leaves the browser):
+
+- **Sign up** at `/en/account`: any 10-digit 97/98 number, OTP code `123456`.
+- **FPL leagues** at `/en/fpl/leagues/ern-classic` and `/en/fpl/leagues/ern-survival`, each with its
+  own fee. Classic: after payment the fan joins the FPL private league with one tap (FPL has no API to
+  add a team; the join-check job confirms it). Survival: ERN scores it, so the entry is live as soon as
+  payment is verified. In sample mode any number is a valid Team ID, IDs ending in `000` are
+  "not found", and `1111111` is "already registered".
+- **Supporters League squad** at `/en/supporters/register`: club admin picks the club, adds 5-12
+  players (one GK, unique numbers), pays the entry fee, and the squad waits for moderator approval.
+- The payment steps have a "simulate result" switch (completed / pending / failed).
+- Signed-in state lives in `localStorage` (`lib/account/session.ts`) until Auth.js + Postgres replace it.
 
 ## Layout
 
@@ -35,6 +44,8 @@ src/
     fpl/                 hub, leagues/[slug] (register), standings/[league]
     news/                list + [slug] article with EN/NE switch
     impact/              Players Assistance Fund dashboard
+    account/             sign-up (phone OTP, simulated) and My ERN
+    supporters/          hub, seasons/[season], clubs/[club], register (club squad + fee)
     admin/               Command Center (preview, not yet access-controlled)
     design/              living design system
     soon/[module]        Phase 2 placeholders

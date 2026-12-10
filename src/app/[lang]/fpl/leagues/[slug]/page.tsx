@@ -27,7 +27,7 @@ export default async function LeaguePage({ params }: PageProps<"/[lang]/fpl/leag
     <div className="grid gap-8 py-10 lg:grid-cols-[1fr_440px]">
       <div>
         <Link href={`/${lang}/fpl`} className="text-sm text-cyan hover:underline">← {t.fpl.hubTitle}</Link>
-        <div className="mt-4 flex gap-2"><Badge>{l.type === "h2h" ? "Head-to-Head" : "Classic"}</Badge><Badge tone="cyan">{`FPL #${l.fplLeagueId}`}</Badge></div>
+        <div className="mt-4 flex gap-2"><Badge tone={l.type === "survival" ? "gold" : "neutral"}>{l.type === "survival" ? t.fpl.typeSurvival : t.fpl.typeClassic}</Badge><Badge tone="cyan">{`FPL #${l.fplLeagueId}`}</Badge></div>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">{l.name[lang]}</h1>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -61,8 +61,9 @@ export default async function LeaguePage({ params }: PageProps<"/[lang]/fpl/leag
       <div className="lg:sticky lg:top-28 lg:self-start">
         <RegisterFlow
           lang={lang}
-          league={{ slug: l.slug, name: l.name[lang], feePaisa: l.feePaisa, feeLabel: l.feePaisa ? formatNpr(l.feePaisa, lang) : t.fpl.free }}
+          league={{ slug: l.slug, name: l.name[lang], type: l.type, feePaisa: l.feePaisa, feeLabel: l.feePaisa ? formatNpr(l.feePaisa, lang) : t.fpl.free }}
           t={t.fpl}
+          ta={t.account}
           mockNote={t.common.mock}
         />
       </div>

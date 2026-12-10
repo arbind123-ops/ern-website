@@ -4,26 +4,9 @@ import type { League, Standing } from "./types";
 // confirms this season's tiers (PRD open question 2).
 export const leagues: League[] = [
   {
-    slug: "ern-community",
+    slug: "ern-classic",
     fplLeagueId: 100001,
-    name: { en: "ERN Community League", ne: "ERN सामुदायिक लिग" },
-    type: "classic",
-    feePaisa: 0,
-    prizePoolPaisa: 0,
-    capacity: 20000,
-    filled: 8412,
-    closesAt: "2027-01-31T18:15:00Z",
-    prizeSplit: { en: "Bragging rights and monthly badges", ne: "गर्व र मासिक ब्याज" },
-    rules: [
-      { en: "Open to everyone, one team per FPL account.", ne: "सबैका लागि खुला, एउटा एफपीएल खातामा एउटा टिम।" },
-      { en: "Standings mirror the official FPL classic league.", ne: "तालिका आधिकारिक एफपीएल क्लासिक लिग जस्तै हुन्छ।" },
-    ],
-    accent: "cyan",
-  },
-  {
-    slug: "ramailo-500",
-    fplLeagueId: 100002,
-    name: { en: "Ramailo 500", ne: "रमाइलो ५००" },
+    name: { en: "ERN Classic League", ne: "ERN क्लासिक लिग" },
     type: "classic",
     feePaisa: 50000,
     prizePoolPaisa: 40000000,
@@ -32,44 +15,29 @@ export const leagues: League[] = [
     closesAt: "2026-12-26T11:00:00Z",
     prizeSplit: { en: "1st 40% · 2nd 25% · 3rd 15% · Monthly 20%", ne: "पहिलो ४०% · दोस्रो २५% · तेस्रो १५% · मासिक २०%" },
     rules: [
-      { en: "Entry closes before the GW18 deadline.", ne: "GW18 डेडलाइनअघि दर्ता बन्द।" },
+      { en: "Runs inside the official FPL game as a private classic league. Total points decide the table.", ne: "आधिकारिक एफपीएल खेलभित्र निजी क्लासिक लिगको रूपमा चल्छ। जम्मा अङ्कले तालिका तय गर्छ।" },
+      { en: "After payment, one tap joins your team to the league in FPL.", ne: "भुक्तानीपछि एक ट्यापमै तपाईंको टिम एफपीएलमा लिगमा सामेल हुन्छ।" },
       { en: "10% of fees go to the Players Assistance Fund.", ne: "शुल्कको १०% खेलाडी सहयोग कोषमा जान्छ।" },
-      { en: "Ties are split by fewest transfers made.", ne: "बराबरी भए कम ट्रान्सफर गर्नेलाई प्राथमिकता।" },
     ],
     accent: "crimson",
   },
   {
-    slug: "elite-2000",
-    fplLeagueId: 100003,
-    name: { en: "Elite 2000", ne: "एलिट २०००" },
-    type: "classic",
-    feePaisa: 200000,
-    prizePoolPaisa: 72000000,
+    slug: "ern-survival",
+    fplLeagueId: 100002,
+    name: { en: "ERN Survival League", ne: "ERN सर्भाइभल लिग" },
+    type: "survival",
+    feePaisa: 30000,
+    prizePoolPaisa: 9000000,
     capacity: 400,
     filled: 371,
     closesAt: "2026-12-26T11:00:00Z",
-    prizeSplit: { en: "1st 45% · 2nd 25% · 3rd 10% · Monthly 20%", ne: "पहिलो ४५% · दोस्रो २५% · तेस्रो १०% · मासिक २०%" },
+    prizeSplit: { en: "Last manager standing 60% · Runner-up 25% · 3rd 15%", ne: "अन्तिमसम्म टिक्ने ६०% · दोस्रो २५% · तेस्रो १५%" },
     rules: [
-      { en: "Entry closes before the GW18 deadline.", ne: "GW18 डेडलाइनअघि दर्ता बन्द।" },
-      { en: "10% of fees go to the Players Assistance Fund.", ne: "शुल्कको १०% खेलाडी सहयोग कोषमा जान्छ।" },
+      { en: "Every gameweek, the lowest scorer among survivors is eliminated (points after hits).", ne: "हरेक गेमवीक, बाँचेकामध्ये सबैभन्दा कम अङ्क ल्याउने बाहिरिन्छ (हिट घटाएपछिको अङ्क)।" },
+      { en: "You're entered automatically once payment is verified. No league code needed.", ne: "भुक्तानी प्रमाणित भएपछि तपाईं स्वतः सामेल हुनुहुन्छ। लिग कोड चाहिँदैन।" },
+      { en: "Ties on the lowest score: fewer transfers made survives.", ne: "न्यूनतम अङ्क बराबर भए कम ट्रान्सफर गर्ने टिक्छ।" },
     ],
     accent: "gold",
-  },
-  {
-    slug: "h2h-cup",
-    fplLeagueId: 100004,
-    name: { en: "Head-to-Head Cup", ne: "हेड-टु-हेड कप" },
-    type: "h2h",
-    feePaisa: 30000,
-    prizePoolPaisa: 9000000,
-    capacity: 256,
-    filled: 198,
-    closesAt: "2026-12-19T11:00:00Z",
-    prizeSplit: { en: "Winner 60% · Runner-up 25% · Semis 15%", ne: "विजेता ६०% · उपविजेता २५% · सेमी १५%" },
-    rules: [
-      { en: "Weekly head-to-head fixtures from GW17.", ne: "GW17 देखि साप्ताहिक हेड-टु-हेड खेल।" },
-    ],
-    accent: "pitch",
   },
 ];
 
@@ -93,4 +61,14 @@ export function sampleStandings(slug: string): Standing[] {
     })
     .sort((a, b) => b.total - a.total)
     .map((s, i) => ({ ...s, rank: i + 1, lastRank: Math.max(1, i + 1 + (((i + seed) % 5) - 2)) }));
+}
+
+export type SurvivalRow = { manager: string; team: string; gwPoints: number; total: number; fplEntryId: number; status: "alive" | "eliminated"; outGw?: number };
+
+/** SAMPLE survival table: survivors first (by GW score), then eliminated, latest first. */
+export function sampleSurvival(currentGw: number): { alive: SurvivalRow[]; eliminated: SurvivalRow[]; startCount: number } {
+  const rows = sampleStandings("ern-survival");
+  const alive = rows.slice(0, 7).map((r) => ({ ...r, status: "alive" as const })).sort((a, b) => b.gwPoints - a.gwPoints);
+  const eliminated = rows.slice(7).map((r, i) => ({ ...r, status: "eliminated" as const, outGw: currentGw - 1 - i })).sort((a, b) => (b.outGw ?? 0) - (a.outGw ?? 0));
+  return { alive, eliminated, startCount: 371 };
 }

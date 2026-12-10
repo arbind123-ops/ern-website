@@ -19,3 +19,15 @@ export const auditLog = [
   { who: "Super Admin", action: "Approved manual registration, reason: gateway timeout", at: "2026-12-10T10:44:00Z" },
   { who: "Content Editor", action: "Scheduled article: GW16 captaincy", at: "2026-12-09T08:51:00Z" },
 ];
+
+export const recentEntries = [
+  { team: "Himalayan Hotshots", league: "ERN Classic League", status: "paid · waiting to join", at: "2026-12-10T13:31:00Z" },
+  { team: "Momo United", league: "ERN Survival League", status: "joined automatically", at: "2026-12-10T13:22:00Z" },
+  { team: "Dal Bhat Dynamos", league: "ERN Classic League", status: "joined (confirmed by sync)", at: "2026-12-10T12:50:00Z" },
+] as const;
+
+export const clubRegistrations = [
+  { club: "Chelsea Fans Nepal", players: 10, paid: true, status: "awaiting verification", at: "2026-12-10T11:05:00Z" },
+  { club: "Arsenal Supporters Nepal", players: 12, paid: true, status: "awaiting verification", at: "2026-12-09T16:40:00Z" },
+  { club: "Liverpool Fans Nepal", players: 11, paid: true, status: "approved", at: "2026-12-08T09:15:00Z" },
+] as const;
